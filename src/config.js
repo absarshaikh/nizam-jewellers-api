@@ -14,7 +14,12 @@ const config = {
   contactTo: process.env.CONTACT_TO_EMAIL || '',
   contactFrom: process.env.CONTACT_FROM_EMAIL || 'Nizam Jewellers <onboarding@resend.dev>',
   resendKey: process.env.RESEND_API_KEY || '',
-  mongoUri: (process.env.MONGODB_URI || '').trim(),
+  mongoUri: (
+    process.env.MONGODB_URI ||
+    process.env.MONGODB_URL ||
+    process.env.MONGO_URI ||
+    ''
+  ).trim(),
   mongoDb: (process.env.MONGODB_DB || 'nizam-jewellers').trim(),
   cloudinaryUrl: (process.env.CLOUDINARY_URL || '').trim(),
   /** `cloudinary` (default) or `local` (saves under /uploads while testing). */

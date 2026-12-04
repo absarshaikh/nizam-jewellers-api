@@ -19,7 +19,18 @@ function skipsDatabase(req) {
 }
 
 function liveProbe(_req, res) {
-  res.json({ ok: true, alive: true, service: 'nizam-jewellers-api' });
+  const { config } = require('./config');
+  res.json({
+    ok: true,
+    alive: true,
+    service: 'nizam-jewellers-api',
+    env: {
+      vercel: Boolean(process.env.VERCEL),
+      mongodbUriSet: Boolean(config.mongoUri),
+      cloudinarySet: Boolean(config.cloudinaryUrl),
+      publicUrlSet: Boolean(config.publicUrl),
+    },
+  });
 }
 
 function createApp() {

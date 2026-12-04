@@ -43,7 +43,11 @@ async function connectDb() {
   if (db) return;
 
   if (!config.mongoUri) {
-    throw new Error('Set MONGODB_URI in .env (MongoDB Atlas connection string).');
+    throw new Error(
+      process.env.VERCEL
+        ? 'MONGODB_URI is empty on Vercel. Add it under Project → Settings → Environment Variables for Production, then Redeploy (local .env is not uploaded).'
+        : 'Set MONGODB_URI in .env (MongoDB Atlas connection string).'
+    );
   }
 
   if (!connectPromise) {
