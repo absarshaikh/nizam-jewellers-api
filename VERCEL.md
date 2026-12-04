@@ -84,6 +84,10 @@ Healthy response (`200`) looks like:
 
 If `ok` is `false` (`503`), read `checks.mongodb.error` and `checks.cloudinary.error` — they tell you which env var or Atlas/Cloudinary setting is wrong. **No upload test file is sent**; Cloudinary is verified with their `ping` API (credentials only).
 
+Quick uptime (no database): `GET /api/health/live` — should return instantly. If **only** `/api/health` returns **504**, MongoDB or Cloudinary checks are hanging (Atlas **Network Access** must allow `0.0.0.0/0`, and password in `MONGODB_URI` must be URL-encoded if it contains special characters).
+
+**504 on Hobby:** serverless functions time out at **10 seconds** unless your plan allows higher `maxDuration`. Push the latest API code so cold start does not block on MongoDB before routing.
+
 ## 4. Website on Vercel (`nizam-jewellers`)
 
 Point the Angular app at the deployed API.

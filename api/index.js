@@ -1,6 +1,4 @@
 const serverless = require('serverless-http');
-const { config } = require('../src/config');
-const { connectDb } = require('../src/db');
 const { createApp } = require('../src/app');
 
 let handler;
@@ -19,13 +17,6 @@ module.exports = async (req, res) => {
           'application/octet-stream',
         ],
       });
-      if (config.mongoUri) {
-        try {
-          await connectDb();
-        } catch (error) {
-          console.error('MongoDB connect on cold start failed:', error.message);
-        }
-      }
     }
     return handler(req, res);
   } catch (error) {

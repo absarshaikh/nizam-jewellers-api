@@ -8,6 +8,10 @@ const { runHealthChecks } = require('../health');
 
 const router = express.Router();
 
+router.get('/health/live', (_req, res) => {
+  res.json({ ok: true, alive: true, service: 'nizam-jewellers-api' });
+});
+
 router.get('/health', async (_req, res, next) => {
   try {
     const report = await runHealthChecks();

@@ -7,6 +7,12 @@ const dbPath = path.join(__dirname, '..', 'data', 'db.json');
 
 let client;
 let db;
+let connectPromise;
+
+const mongoClientOptions = {
+  serverSelectionTimeoutMS: 8000,
+  connectTimeoutMS: 8000,
+};
 
 function products() {
   return db.collection('products');
@@ -40,23 +46,36 @@ async function connectDb() {
     throw new Error('Set MONGODB_URI in .env (MongoDB Atlas connection string).');
   }
 
-  client = new MongoClient(config.mongoUri);
+  if (!connectPromise) {
+    connectPromise = openConnection().finally(() => {
+      connectPromise = undefined;
+    });
+  }
+  await connectPromise;
+}
+
+async function openConnection() {
+  client = new MongoClient(config.mongoUri, mongoClientOptions);
   await client.connect();
   db = client.db(config.mongoDb);
-
-  await products().createIndex({ id: 1 }, { unique: true });
-  await products().createIndex(
-    { sku: 1 },
-    { unique: true, collation: { locale: 'en', strength: 2 } }
-  );
-  await messages().createIndex({ createdAt: -1 });
-  await whatsappImages().createIndex({ id: 1 }, { unique: true });
-  await whatsappImages().createIndex({ createdAt: -1 });
-  await whatsappRequests().createIndex({ id: 1 }, { unique: true });
-  await whatsappRequests().createIndex({ createdAt: -1 });
-  await whatsappRequests().createIndex({ status: 1 });
-
+  await ensureIndexes();
   await migrateFromJsonIfEmpty();
+}
+
+async function ensureIndexes() {
+  await Promise.all([
+    products().createIndex({ id: 1 }, { unique: true }),
+    products().createIndex(
+      { sku: 1 },
+      { unique: true, collation: { locale: 'en', strength: 2 } }
+    ),
+    messages().createIndex({ createdAt: -1 }),
+    whatsappImages().createIndex({ id: 1 }, { unique: true }),
+    whatsappImages().createIndex({ createdAt: -1 }),
+    whatsappRequests().createIndex({ id: 1 }, { unique: true }),
+    whatsappRequests().createIndex({ createdAt: -1 }),
+    whatsappRequests().createIndex({ status: 1 }),
+  ]);
 }
 
 async function closeDb() {

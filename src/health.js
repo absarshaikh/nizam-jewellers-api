@@ -2,11 +2,14 @@ const { config } = require('./config');
 const { connectDb, isDbConnected, pingDb } = require('./db');
 const { checkCloudinaryConnection } = require('./cloudinary');
 
+const CHECK_TIMEOUT_MS = 9000;
+
 async function runHealthChecks() {
-  const checks = {
-    mongodb: await checkMongo(),
-    cloudinary: await checkCloudinaryConnection(),
-  };
+  const [mongodb, cloudinary] = await Promise.all([
+    withTimeout(checkMongo(), CHECK_TIMEOUT_MS, 'MongoDB'),
+    withTimeout(checkCloudinaryConnection(), CHECK_TIMEOUT_MS, 'Cloudinary'),
+  ]);
+  const checks = { mongodb, cloudinary };
 
   const env = {
     publicUrl: Boolean(config.publicUrl),
@@ -56,6 +59,19 @@ async function checkMongo() {
       error: error.message || 'Could not connect to MongoDB Atlas',
     };
   }
+}
+
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      setTimeout(() => reject(new Error(`${label} check timed out (${ms}ms)`)), ms);
+    }),
+  ]).catch((error) => ({
+    configured: label === 'MongoDB' ? Boolean(require('./config').config.mongoUri) : true,
+    ok: false,
+    error: error.message,
+  }));
 }
 
 module.exports = { runHealthChecks };
