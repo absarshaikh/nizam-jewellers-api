@@ -63,6 +63,12 @@ const config = {
   get whatsappNumber() {
     return (envTrim('WHATSAPP_NUMBER') || '918655431567').replace(/\D/g, '');
   },
+  /** JSON request lines on stdout (visible in Vercel → Logs). Set REQUEST_LOG=false to disable. */
+  get requestLogEnabled() {
+    const v = envTrim('REQUEST_LOG').toLowerCase();
+    if (v === 'false' || v === '0' || v === 'off') return false;
+    return true;
+  },
 };
 
 function mongoEnvDiagnostics() {

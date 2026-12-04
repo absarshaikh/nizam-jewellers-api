@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nizam Jewellers — System Requirements</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      color: #1a1a1a;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12mm 8mm;
+    }
+    h1 { font-size: 22pt; color: #0a1628; margin: 0 0 6px; border-bottom: 3px solid #c9a227; padding-bottom: 8px; }
+    h2 { font-size: 13pt; color: #0a1628; margin: 22px 0 8px; page-break-after: avoid; }
+    h3 { font-size: 11pt; margin: 14px 0 6px; page-break-after: avoid; }
+    .meta { color: #555; font-size: 9.5pt; margin-bottom: 20px; }
+    .meta strong { color: #333; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.5pt; page-break-inside: avoid; }
+    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f0f4f8; font-weight: 600; }
+    tr:nth-child(even) td { background: #fafbfc; }
+    ul { margin: 6px 0; padding-left: 20px; }
+    li { margin: 3px 0; }
+    .diagram-wrap {
+      margin: 16px 0 20px;
+      padding: 12px;
+      border: 1px solid #dde3ea;
+      border-radius: 6px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .diagram-wrap svg { width: 100%; height: auto; display: block; }
+    .caption { font-size: 9pt; color: #666; text-align: center; margin-top: 8px; font-style: italic; }
+    .box-out { border-left: 4px solid #c9a227; padding: 8px 12px; background: #fffdf5; margin: 12px 0; font-size: 9.5pt; }
+    .page-break { page-break-before: always; }
+    code { font-family: Consolas, monospace; font-size: 9pt; background: #eee; padding: 1px 4px; border-radius: 3px; }
+    footer { margin-top: 24px; font-size: 8.5pt; color: #888; border-top: 1px solid #ddd; padding-top: 8px; }
+  </style>
+</head>
+<body>
+
+<h1>Nizam Jewellers — Frozen System Requirements</h1>
+<p class="meta">
+  <strong>Document version:</strong> 1.0 (baseline freeze) &nbsp;|&nbsp;
+  <strong>Date:</strong> December 2025 &nbsp;|&nbsp;
+  <strong>Prepared for:</strong> Nizam Jewellers operations &amp; development
+</p>
+
+<div class="box-out">
+  This document describes what is built and agreed for the <strong>customer website</strong>,
+  <strong>staff admin panel</strong>, <strong>Express API</strong>, <strong>MongoDB Atlas</strong>,
+  and <strong>Cloudinary</strong> image hosting. It is the reference scope unless a change request is approved.
+</div>
+
+<h2>1. Production URLs &amp; repositories</h2>
+<table>
+  <tr><th>Component</th><th>Repository / path</th><th>Production URL</th></tr>
+  <tr><td>Customer website</td><td><code>nizam-jewellers</code> (Angular)</td><td>https://nizamjewellers.vercel.app</td></tr>
+  <tr><td>Staff admin panel</td><td><code>nizam-jewellers-admin</code> (Angular)</td><td>(separate Vercel deployment)</td></tr>
+  <tr><td>API</td><td><code>nizam-jewellers-api</code> (Express)</td><td>https://nizam-jewellers-api.vercel.app</td></tr>
+  <tr><td>Database</td><td>MongoDB Atlas</td><td>DB name: <code>nizam-jewellers</code> (configurable)</td></tr>
+  <tr><td>Images CDN</td><td>Cloudinary</td><td>URLs stored in MongoDB as <code>https://res.cloudinary.com/…</code></td></tr>
+  <tr><td>WhatsApp shop</td><td>Config</td><td>+91 86554 31567 (<code>918655431567</code>)</td></tr>
+</table>
+
+<h2>2. System architecture</h2>
+<div class="diagram-wrap">
+<svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture diagram">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#445"/>
+    </marker>
+    <linearGradient id="gApi" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0a1628"/></linearGradient>
+  </defs>
+  <rect x="20" y="30" width="140" height="56" rx="6" fill="#e8f0fe" stroke="#3b6ea5" stroke-width="1.5"/>
+  <text x="90" y="55" text-anchor="middle" font-size="12" font-weight="bold" fill="#0a1628">Website</text>
+  <text x="90" y="72" text-anchor="middle" font-size="9" fill="#444">Angular SPA</text>
+
+  <rect x="20" y="110" width="140" height="56" rx="6" fill="#e8f0fe" stroke="#3b6ea5" stroke-width="1.5"/>
+  <text x="90" y="135" text-anchor="middle" font-size="12" font-weight="bold" fill="#0a1628">Admin panel</text>
+  <text x="90" y="152" text-anchor="middle" font-size="9" fill="#444">Angular + PIN</text>
+
+  <rect x="20" y="190" width="140" height="56" rx="6" fill="#fef3e8" stroke="#c9a227" stroke-width="1.5"/>
+  <text x="90" y="212" text-anchor="middle" font-size="11" font-weight="bold" fill="#0a1628">Website /admin</text>
+  <text x="90" y="228" text-anchor="middle" font-size="9" fill="#444">JWT shop admin</text>
+
+  <rect x="280" y="85" width="160" height="70" rx="8" fill="url(#gApi)" stroke="#c9a227" stroke-width="2"/>
+  <text x="360" y="115" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">Express API</text>
+  <text x="360" y="132" text-anchor="middle" font-size="9" fill="#dde">Vercel serverless</text>
+
+  <rect x="530" y="50" width="170" height="64" rx="6" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="615" y="78" text-anchor="middle" font-size="12" font-weight="bold" fill="#1b4332">MongoDB Atlas</text>
+  <text x="615" y="95" text-anchor="middle" font-size="9" fill="#444">products, messages,</text>
+  <text x="615" y="108" text-anchor="middle" font-size="9" fill="#444">whatsapp_*</text>
+
+  <rect x="530" y="140" width="170" height="64" rx="6" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="615" y="168" text-anchor="middle" font-size="12" font-weight="bold" fill="#5d4037">Cloudinary</text>
+  <text x="615" y="185" text-anchor="middle" font-size="9" fill="#444">Image CDN &amp; transforms</text>
+
+  <rect x="280" y="280" width="160" height="56" rx="6" fill="#dcf8c6" stroke="#25d366" stroke-width="1.5"/>
+  <text x="360" y="305" text-anchor="middle" font-size="12" font-weight="bold" fill="#075e54">WhatsApp</text>
+  <text x="360" y="322" text-anchor="middle" font-size="9" fill="#444">wa.me pre-filled quotes</text>
+
+  <line x1="160" y1="58" x2="278" y2="110" stroke="#445" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="160" y1="138" x2="278" y2="120" stroke="#445" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="160" y1="218" x2="278" y2="130" stroke="#445" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="195" y="48" font-size="8" fill="#666">HTTPS /api, /catalog</text>
+
+  <line x1="440" y1="105" x2="528" y2="82" stroke="#445" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="125" x2="528" y2="172" stroke="#445" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="455" y="98" font-size="8" fill="#666">read/write URLs</text>
+
+  <line x1="90" y1="86" x2="90" y2="268" stroke="#25d366" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <line x1="90" y1="268" x2="278" y2="300" stroke="#25d366" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="48" y="200" font-size="8" fill="#075e54" transform="rotate(-90 48 200)">customer opens chat</text>
+
+  <rect x="20" y="340" width="680" height="68" rx="4" fill="#f5f5f5" stroke="#bbb"/>
+  <text x="30" y="362" font-size="9" font-weight="bold" fill="#333">Data rule:</text>
+  <text x="30" y="378" font-size="9" fill="#444">MongoDB stores product metadata and HTTPS image URLs only. Binary files upload to Cloudinary; API returns catalogue JSON to the website and admin.</text>
+  <text x="30" y="394" font-size="9" fill="#444">Published products (published ≠ false) appear on the public catalogue via GET /api/catalog.</text>
+</svg>
+<p class="caption">Figure 1 — High-level architecture (website, admin, API, MongoDB, Cloudinary, WhatsApp)</p>
+</div>
+
+<h2>3. Website — scope delivered</h2>
+<p><strong>Technology:</strong> Angular single-page application, Bootstrap UI, hosted on Vercel.</p>
+
+<h3>3.1 Public routes</h3>
+<table>
+  <tr><th>Route</th><th>Feature</th></tr>
+  <tr><td><code>/</code></td><td>Home page, brand showcase</td></tr>
+  <tr><td><code>/products</code></td><td>Catalogue listing with category filters</td></tr>
+  <tr><td><code>/product/:id</code></td><td>Product detail: metal (Y/W/R gold), purity, diamond type, gallery; ring size for rings only</td></tr>
+  <tr><td><code>/custom-design</code></td><td>Custom design form → API → WhatsApp (10-digit phone validation)</td></tr>
+  <tr><td><code>/try-diamond</code></td><td>Online diamond carat size visualiser</td></tr>
+  <tr><td><code>/about</code>, <code>/contact</code>, <code>/faq</code></td><td>Information, contact form (API), FAQ</td></tr>
+</table>
+
+<h3>3.2 Catalogue behaviour</h3>
+<ul>
+  <li>Primary source: <code>GET /api/catalog</code> from production API.</li>
+  <li>Fallback merge with bundled static JSON (local bracelets/bangles and seed products).</li>
+  <li>Multi-view images when API provides <code>views</code>: gold / wtgold / rsgold × pres / side / top.</li>
+  <li>Shop filter categories: ring, bracelet, pendent, bangle, necklace, earring.</li>
+</ul>
+
+<h3>3.3 WhatsApp &amp; enquiries</h3>
+<ul>
+  <li><code>POST /api/whatsapp/request</code> — types <code>product_inquiry</code> and <code>custom_design</code>.</li>
+  <li>Response includes <code>whatsappShareUrl</code>; browser opens WhatsApp with pre-filled message and Cloudinary image link when applicable.</li>
+  <li>Fallback to direct <code>wa.me</code> if API fails.</li>
+  <li><code>POST /api/contact</code> — name, email, message (optional phone/subject) stored in database.</li>
+</ul>
+
+<h3>3.4 SEO &amp; compliance (baseline)</h3>
+<ul>
+  <li>Global meta tags and Open Graph in <code>index.html</code>.</li>
+  <li><code>robots.txt</code> and static <code>sitemap.xml</code> (manual product URLs; not auto-synced with new SKUs).</li>
+  <li>JSON-LD <strong>JewelryStore</strong> schema injected on load.</li>
+  <li>Per-route <strong>SeoService</strong>: title, description, canonical, OG/Twitter; product pages update per item; admin routes noindex.</li>
+  <li>BIS hallmark fields in site contact config (footer / legal display).</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>4. Admin panel — scope delivered</h2>
+<p><strong>Technology:</strong> Separate Angular app; authenticates with header <code>x-admin-pin</code> (production PIN configured in environment).</p>
+
+<h3>4.1 Routes &amp; features</h3>
+<table>
+  <tr><th>Path</th><th>Purpose</th></tr>
+  <tr><td><code>/login</code></td><td>PIN authentication</td></tr>
+  <tr><td><code>/admin/catalog</code></td><td>Gallery: search, filters, edit, publish/unpublish, delete, add</td></tr>
+  <tr><td><code>/admin/catalog/add</code></td><td>Create new catalogue item</td></tr>
+  <tr><td><code>/admin/catalog/edit/:id</code></td><td>Update existing item</td></tr>
+  <tr><td><code>/admin/catalog/bulk</code></td><td>Bulk import: Word .docx + ZIP (SKU folders) or folder picker</td></tr>
+  <tr><td><code>/admin/inquiries</code></td><td>WhatsApp requests and contact messages (read/update status)</td></tr>
+</table>
+
+<h3>4.2 Product fields (panel model)</h3>
+<p>name, sku, category (optional), shortDescription, description, priceInr, weightGrams, metal, purity, published, featured.</p>
+
+<h3>4.3 Images (up to 9 per SKU)</h3>
+<p>Multipart fields: <code>view_{metal}_{angle}</code> where metal = gold | wtgold | rsgold and angle = pres | side | top.</p>
+
+<h3>4.4 Panel categories</h3>
+<p>gold-jewelry, diamond-jewelry, silver-jewelry, gemstone-jewelry, bridal-wedding, gifts-occasions — appear under “All” on the website.</p>
+
+<h3>4.5 API surface used by panel</h3>
+<table>
+  <tr><th>Method</th><th>Path</th><th>Action</th></tr>
+  <tr><td>GET</td><td><code>/catalog</code></td><td>List all products including drafts</td></tr>
+  <tr><td>POST</td><td><code>/catalog</code></td><td>Create product (multipart)</td></tr>
+  <tr><td>PUT</td><td><code>/catalog/:id</code></td><td>Update product</td></tr>
+  <tr><td>PATCH</td><td><code>/catalog/:id</code></td><td>Set published / featured flags</td></tr>
+  <tr><td>DELETE</td><td><code>/catalog/:id</code></td><td>Delete product and remove Cloudinary assets</td></tr>
+  <tr><td>POST</td><td><code>/catalog/bulk</code></td><td>Bulk upsert from docx + images (same rules as import script)</td></tr>
+</table>
+
+<h2>5. API — endpoints summary</h2>
+<table>
+  <tr><th>Audience</th><th>Prefix</th><th>Auth</th><th>Main capabilities</th></tr>
+  <tr><td>Website (public)</td><td><code>/api</code></td><td>None</td><td>catalog, contact, health</td></tr>
+  <tr><td>Website</td><td><code>/api/whatsapp</code></td><td>None for request</td><td>quote/custom design → WhatsApp URL</td></tr>
+  <tr><td>Website admin</td><td><code>/api/admin</code></td><td>JWT Bearer</td><td>products CRUD, messages, WhatsApp request list</td></tr>
+  <tr><td>Admin panel</td><td><code>/catalog</code></td><td>PIN or JWT</td><td>full catalogue + bulk</td></tr>
+  <tr><td>Staff</td><td><code>/api/whatsapp</code></td><td>PIN/JWT</td><td>campaign image library</td></tr>
+</table>
+
+<h3>5.1 Operations</h3>
+<ul>
+  <li>CORS: <code>CORS_ORIGIN</code> must include website and admin Vercel URLs in production.</li>
+  <li>Request logging: JSON line per HTTP request (Vercel Logs); disable with <code>REQUEST_LOG=false</code>.</li>
+  <li>Health: <code>/api/health</code>, <code>/api/health/live</code>.</li>
+</ul>
+
+<h3>5.2 Required environment variables (production)</h3>
+<table>
+  <tr><th>Variable</th><th>Purpose</th></tr>
+  <tr><td>MONGODB_URI</td><td>Atlas connection string</td></tr>
+  <tr><td>MONGODB_DB</td><td>Database name (default nizam-jewellers)</td></tr>
+  <tr><td>CLOUDINARY_URL</td><td>Cloudinary API credentials</td></tr>
+  <tr><td>IMAGE_STORAGE</td><td>cloudinary on Vercel (local only for dev)</td></tr>
+  <tr><td>CORS_ORIGIN</td><td>Allowed front-end origins</td></tr>
+  <tr><td>PUBLIC_URL</td><td>API public base URL</td></tr>
+  <tr><td>WHATSAPP_NUMBER</td><td>E.164 without + for wa.me</td></tr>
+  <tr><td>ADMIN_PIN</td><td>Admin panel shared secret</td></tr>
+  <tr><td>JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD</td><td>Website /admin login</td></tr>
+  <tr><td>RESEND_API_KEY, CONTACT_TO_EMAIL</td><td>Optional email on contact form</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>6. MongoDB — collections &amp; rules</h2>
+<table>
+  <tr><th>Collection</th><th>Contents</th><th>Indexes</th></tr>
+  <tr><td><code>products</code></td><td>Unified catalogue from panel, website admin, bulk import. Fields include id, sku, name, descriptions, categoryId, image, metals, views, priceInr, weightGrams, metal, purity, published, featured, additionalImages, timestamps.</td><td>Unique id; unique sku (case-insensitive)</td></tr>
+  <tr><td><code>messages</code></td><td>Contact form submissions</td><td>createdAt descending</td></tr>
+  <tr><td><code>whatsapp_requests</code></td><td>Product quotes and custom design leads with status (new | read | closed)</td><td>id, createdAt, status</td></tr>
+  <tr><td><code>whatsapp_images</code></td><td>Staff-uploaded images for WhatsApp campaigns</td><td>id, createdAt</td></tr>
+</table>
+<ul>
+  <li>Public catalogue query: <code>published ≠ false</code>.</li>
+  <li>No binary image data in MongoDB — only HTTPS URLs.</li>
+  <li>Legacy one-time import from <code>data/db.json</code> if database is empty on first connect.</li>
+</ul>
+
+<h2>7. Cloudinary — usage</h2>
+<table>
+  <tr><th>Use case</th><th>Folder / behaviour</th></tr>
+  <tr><td>Product uploads (panel &amp; website admin)</td><td><code>nizam-jewellers/{productId}</code> — listing and view images</td></tr>
+  <tr><td>WhatsApp quote attachments</td><td><code>nizam-jewellers/whatsapp-requests</code> — public URL in message text</td></tr>
+  <tr><td>WhatsApp campaign library</td><td><code>nizam-jewellers/whatsapp</code> — optimised JPEG, max width ~1600px</td></tr>
+  <tr><td>Delete product / image</td><td>API destroys Cloudinary asset via public_id from URL</td></tr>
+</table>
+<p>Configuration: <code>CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@cloud_name</code>. Local <code>IMAGE_STORAGE=local</code> uses <code>/uploads</code> for development only and is not supported on Vercel.</p>
+
+<h2>8. Two admin interfaces (comparison)</h2>
+<table>
+  <tr><th></th><th>Website <code>/admin</code></th><th>Standalone admin panel</th></tr>
+  <tr><td>Authentication</td><td>JWT (email + password)</td><td>PIN header</td></tr>
+  <tr><td>API</td><td><code>/api/admin/*</code></td><td><code>/catalog/*</code></td></tr>
+  <tr><td>Product model</td><td>Site categories; files image, gold, wtgold, rsgold</td><td>SKU, price, weight; nine view_* fields</td></tr>
+  <tr><td>Typical use</td><td>Quick edits on shop site</td><td>Daily catalogue, bulk import, inquiries</td></tr>
+</table>
+<p>Both write to the same <code>products</code> collection.</p>
+
+<h2>9. Out of scope (baseline)</h2>
+<ul>
+  <li>Online payments / shopping cart checkout</li>
+  <li>Customer accounts and login</li>
+  <li>Automatic sitemap generation from live catalogue</li>
+  <li>Server-side rendering (SSR) for SEO crawlers</li>
+  <li>In-app log dashboard (logs via Vercel only)</li>
+  <li>Multi-store or multi-tenant</li>
+</ul>
+
+<h2>10. Customer journey (sequence)</h2>
+<div class="diagram-wrap">
+<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="70" width="90" height="40" rx="4" fill="#e8f0fe" stroke="#3b6ea5"/><text x="55" y="95" text-anchor="middle" font-size="10">Customer</text>
+  <rect x="130" y="70" width="90" height="40" rx="4" fill="#e8f0fe" stroke="#3b6ea5"/><text x="175" y="95" text-anchor="middle" font-size="10">Website</text>
+  <rect x="250" y="70" width="90" height="40" rx="4" fill="#1e3a5f" fill-opacity="0.9"/><text x="295" y="95" text-anchor="middle" font-size="10" fill="#fff">API</text>
+  <rect x="370" y="40" width="100" height="40" rx="4" fill="#e6f4ea" stroke="#2e7d32"/><text x="420" y="58" text-anchor="middle" font-size="9">MongoDB</text><text x="420" y="72" text-anchor="middle" font-size="9">save lead</text>
+  <rect x="370" y="100" width="100" height="40" rx="4" fill="#fff8e1" stroke="#f9a825"/><text x="420" y="125" text-anchor="middle" font-size="10">Cloudinary</text>
+  <rect x="500" y="70" width="100" height="40" rx="4" fill="#dcf8c6" stroke="#25d366"/><text x="550" y="95" text-anchor="middle" font-size="10">WhatsApp</text>
+  <path d="M100 90 H128" stroke="#333" marker-end="url(#arrow)"/>
+  <path d="M220 90 H248" stroke="#333" marker-end="url(#arrow)"/>
+  <path d="M340 82 H368" stroke="#333" marker-end="url(#arrow)"/>
+  <path d="M340 98 H368" stroke="#333" marker-end="url(#arrow)"/>
+  <path d="M470 90 H498" stroke="#333" marker-end="url(#arrow)"/>
+  <text x="175" y="58" text-anchor="middle" font-size="8" fill="#666">Browse GET /api/catalog</text>
+  <text x="295" y="58" text-anchor="middle" font-size="8" fill="#666">POST /api/whatsapp/request</text>
+  <text x="550" y="58" text-anchor="middle" font-size="8" fill="#666">Open wa.me link</text>
+</svg>
+<p class="caption">Figure 2 — Quote / custom design flow</p>
+</div>
+
+<footer>
+  Nizam Jewellers — System Requirements v1.0. Generated from project baseline (website, admin panel, API, MongoDB, Cloudinary).
+  For changes, raise a revision to this document and redeploy affected services.
+</footer>
+
+</body>
+</html>

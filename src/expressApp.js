@@ -9,6 +9,7 @@ const whatsappRoutes = require('./routes/whatsapp');
 const whatsappRequestRoutes = require('./routes/whatsapp-request');
 const { runHealthChecks } = require('./health');
 const { connectDb } = require('./db');
+const { requestLogger } = require('./middleware/requestLogger');
 
 function skipsDatabase(req) {
   const path = req.path || '';
@@ -51,6 +52,7 @@ function createApp() {
     })
   );
   app.use(express.json({ limit: '1mb' }));
+  app.use(requestLogger({ enabled: config.requestLogEnabled }));
   app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
 
   app.get('/health/live', liveProbe);
@@ -126,7 +128,18 @@ function createApp() {
       return;
     }
     const status = err.status || 500;
-    if (status >= 500) console.error(err);
+    if (status >= 500) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          time: new Date().toISOString(),
+          message: err.message || 'Unhandled error',
+          status,
+          path: _req.originalUrl || _req.path,
+          method: _req.method,
+        })
+      );
+    }
     const body = {
       error: status >= 500 && status !== 503 ? 'Something went wrong' : err.message || 'Request failed',
     };
