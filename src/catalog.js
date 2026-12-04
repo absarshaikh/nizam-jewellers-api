@@ -28,6 +28,12 @@ const PANEL_CATEGORIES = [
 const SITE_IDS = new Set(SITE_CATEGORIES.map((item) => item.id));
 const PANEL_IDS = new Set(PANEL_CATEGORIES.map((item) => item.id));
 const METALS = new Set(['gold', 'silver', 'diamond', 'platinum', 'mixed']);
+const PANEL_VIEW_ANGLES = ['pres', 'side', 'top'];
+const PANEL_METAL_KEYS = ['gold', 'wtgold', 'rsgold'];
+
+function panelViewFieldName(metal, angle) {
+  return `view_${metal}_${angle}`;
+}
 
 function firstFile(files, field) {
   return files?.[field]?.[0] || null;
@@ -54,6 +60,20 @@ function optionalNumber(value, label) {
   return n;
 }
 
+function resolvePanelCategory(body, existing) {
+  const hasField = body.category !== undefined && body.category !== null;
+  const raw = hasField
+    ? asString(body.category, 40)
+    : asString(existing?.category ?? existing?.categoryId, 40);
+  if (!raw) {
+    return { category: '', categoryId: '' };
+  }
+  if (!PANEL_IDS.has(raw) && !SITE_IDS.has(raw)) {
+    throw new HttpError(400, 'Unknown category');
+  }
+  return { category: raw, categoryId: raw };
+}
+
 function blankProduct(fields) {
   const timestamp = nowIso();
   return {
@@ -75,12 +95,84 @@ function blankProduct(fields) {
     published: true,
     featured: false,
     additionalImages: [],
+    views: {},
     fileName: '',
     mimeType: '',
     createdAt: timestamp,
     updatedAt: timestamp,
     ...fields,
   };
+}
+
+async function buildPanelViews(body, files, existing, productId) {
+  const views = { ...(existing?.views || {}) };
+
+  for (const metal of PANEL_METAL_KEYS) {
+    const layer = { ...(views[metal] || {}) };
+    for (const angle of PANEL_VIEW_ANGLES) {
+      const field = panelViewFieldName(metal, angle);
+      const file = firstFile(files, field);
+      if (file) {
+        layer[angle] = await uploadProductImage(file, productId);
+      } else if (body[field]) {
+        layer[angle] = storeImageRefFromBody(body[field]);
+      }
+    }
+    if (Object.keys(layer).length) views[metal] = layer;
+  }
+
+  // Legacy admin fields: view_pres → yellow gold only
+  const goldLegacy = { ...(views.gold || {}) };
+  let legacyTouched = false;
+  for (const angle of PANEL_VIEW_ANGLES) {
+    const legacyField = `view_${angle}`;
+    if (goldLegacy[angle]) continue;
+    const file = firstFile(files, legacyField);
+    if (file) {
+      goldLegacy[angle] = await uploadProductImage(file, productId);
+      legacyTouched = true;
+    } else if (body[legacyField]) {
+      goldLegacy[angle] = storeImageRefFromBody(body[legacyField]);
+      legacyTouched = true;
+    }
+  }
+  if (legacyTouched) views.gold = goldLegacy;
+
+  return views;
+}
+
+function metalsFromPanelViews(views, imageFallback) {
+  const goldPres = views.gold?.pres || imageFallback || '';
+  const wtPres = views.wtgold?.pres || goldPres;
+  const rsPres = views.rsgold?.pres || goldPres;
+  if (!goldPres && !wtPres && !rsPres) return {};
+  return {
+    gold: goldPres,
+    wtgold: wtPres,
+    rsgold: rsPres,
+  };
+}
+
+function assertPanelViewSet(views, isCreate) {
+  if (!isCreate) return;
+  for (const metal of PANEL_METAL_KEYS) {
+    for (const angle of PANEL_VIEW_ANGLES) {
+      if (!views[metal]?.[angle]) {
+        throw new HttpError(
+          400,
+          'Upload all 9 images: yellow, white, and rose gold — each with front (pres), side, and top.'
+        );
+      }
+    }
+  }
+}
+
+async function resolvePanelListingImage(body, files, existing, productId, views) {
+  const imageFile = firstFile(files, 'image');
+  if (imageFile) return uploadProductImage(imageFile, productId);
+  if (views.gold?.pres) return views.gold.pres;
+  if (existing?.image) return existing.image;
+  return '';
 }
 
 async function productFromWebsite(body, files, existing) {
@@ -133,17 +225,83 @@ async function productFromWebsite(body, files, existing) {
   });
 }
 
-async function productFromPanel(body, files) {
-  const name = asString(body.name, 120);
-  const sku = asString(body.sku, 40);
-  const category = asString(body.category, 40);
-  const description = asString(body.description, 4000);
+async function productFromPanelUpdate(body, files, existing) {
+  if (!existing?.id) throw new HttpError(400, 'Product to update is required');
+
+  const name = asString(body.name ?? existing.name, 120);
+  const sku = asString(body.sku ?? existing.sku, 40);
+  const { category, categoryId } = resolvePanelCategory(body, existing);
+  const description = asString(body.description ?? existing.description ?? existing.desc, 4000);
   if (!name) throw new HttpError(400, 'Name is required');
   if (!sku || !/^[A-Za-z0-9][A-Za-z0-9-_.]*$/.test(sku)) {
     throw new HttpError(400, 'SKU can use letters, numbers, hyphens, underscores, and dots.');
   }
-  if (!PANEL_IDS.has(category) && !SITE_IDS.has(category)) {
-    throw new HttpError(400, 'Unknown category');
+  if (!description) throw new HttpError(400, 'Description is required');
+
+  const metal = asString(body.metal ?? existing.metal ?? 'gold', 20).toLowerCase();
+  if (!METALS.has(metal)) throw new HttpError(400, 'Unknown metal');
+
+  await assertUniqueSku(sku, existing.id);
+
+  const views = await buildPanelViews(body, files, existing, existing.id);
+  const image = await resolvePanelListingImage(body, files, existing, existing.id, views);
+  if (!image) throw new HttpError(400, 'Listing image is required');
+
+  const extraUploads = await Promise.all(
+    (files?.additionalImages || []).map((file) => uploadProductImage(file, existing.id))
+  );
+  const additionalImages = [...(existing.additionalImages || []), ...extraUploads];
+  const metals = metalsFromPanelViews(views, image);
+
+  const featured =
+    body.featured !== undefined ? asBool(body.featured, false) : Boolean(existing.featured);
+  const published =
+    body.published !== undefined
+      ? asBool(body.published, true)
+      : existing.published !== false;
+
+  return blankProduct({
+    ...existing,
+    id: existing.id,
+    name,
+    sku,
+    categoryId,
+    category,
+    desc: description,
+    shortDescription: asString(body.shortDescription ?? existing.shortDescription, 200),
+    description,
+    tag: sku,
+    image,
+    metals: Object.keys(metals).length ? metals : { gold: image, wtgold: image, rsgold: image },
+    views,
+    priceInr:
+      body.priceInr !== undefined && body.priceInr !== ''
+        ? optionalNumber(body.priceInr, 'Price')
+        : existing.priceInr ?? null,
+    weightGrams:
+      body.weightGrams !== undefined && body.weightGrams !== ''
+        ? optionalNumber(body.weightGrams, 'Weight')
+        : existing.weightGrams ?? null,
+    metal,
+    purity: asString(body.purity ?? existing.purity, 20),
+    published,
+    featured,
+    additionalImages,
+    fileName: firstFile(files, 'image')?.originalname || existing.fileName || '',
+    mimeType: firstFile(files, 'image')?.mimetype || existing.mimeType || '',
+    createdAt: existing.createdAt || nowIso(),
+    updatedAt: nowIso(),
+  });
+}
+
+async function productFromPanel(body, files) {
+  const name = asString(body.name, 120);
+  const sku = asString(body.sku, 40);
+  const { category, categoryId } = resolvePanelCategory(body, null);
+  const description = asString(body.description, 4000);
+  if (!name) throw new HttpError(400, 'Name is required');
+  if (!sku || !/^[A-Za-z0-9][A-Za-z0-9-_.]*$/.test(sku)) {
+    throw new HttpError(400, 'SKU can use letters, numbers, hyphens, underscores, and dots.');
   }
   if (!description) throw new HttpError(400, 'Description is required');
 
@@ -153,27 +311,34 @@ async function productFromPanel(body, files) {
   await assertUniqueSku(sku, null);
   const id = await uniqueProductId(name);
 
-  const imageFile = firstFile(files, 'image');
-  if (!imageFile) throw new HttpError(400, 'Add a main product image.');
-  const image = await uploadProductImage(imageFile, id);
+  const views = await buildPanelViews(body, files, null, id);
+  assertPanelViewSet(views, true);
+  const image = await resolvePanelListingImage(body, files, null, id, views);
+  if (!image) throw new HttpError(400, 'Add yellow gold front (pres) view image.');
 
   const additionalImages = await Promise.all(
     (files?.additionalImages || []).map((file) => uploadProductImage(file, id))
   );
+  const metals = metalsFromPanelViews(views, image);
   const featured = asBool(body.featured, false);
+  const primaryFile =
+    firstFile(files, 'image') ||
+    firstFile(files, panelViewFieldName('gold', 'pres')) ||
+    firstFile(files, 'view_pres');
 
   return blankProduct({
     id,
     name,
     sku,
-    categoryId: category,
+    categoryId,
     category,
     desc: description,
     shortDescription: asString(body.shortDescription, 200),
     description,
     tag: sku,
     image,
-    metals: { gold: image, wtgold: image, rsgold: image },
+    metals,
+    views,
     priceInr: optionalNumber(body.priceInr, 'Price'),
     weightGrams: optionalNumber(body.weightGrams, 'Weight'),
     metal,
@@ -181,8 +346,8 @@ async function productFromPanel(body, files) {
     published: asBool(body.published, true),
     featured,
     additionalImages,
-    fileName: imageFile.originalname || '',
-    mimeType: imageFile.mimetype || '',
+    fileName: primaryFile?.originalname || '',
+    mimeType: primaryFile?.mimetype || '',
   });
 }
 
@@ -254,6 +419,7 @@ function presentPanelItem(product, req) {
     featured: Boolean(product.featured),
     imageUrl: absoluteUrl(req, product.image),
     additionalImages: (product.additionalImages || []).map((image) => absoluteUrl(req, image)),
+    views: presentViews(product.views, req),
     fileName: product.fileName || '',
     mimeType: product.mimeType || '',
     uploadedAt: product.createdAt,
@@ -293,6 +459,8 @@ module.exports = {
   presentPanelItem,
   productFromWebsite,
   productFromPanel,
+  productFromPanelUpdate,
   publicCatalog,
   mediaUrls,
+  blankProduct,
 };

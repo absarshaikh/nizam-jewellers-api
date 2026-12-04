@@ -61,7 +61,7 @@ const config = {
     return (envTrim('IMAGE_STORAGE') || 'cloudinary').toLowerCase();
   },
   get whatsappNumber() {
-    return (envTrim('WHATSAPP_NUMBER') || '918097355605').replace(/\D/g, '');
+    return (envTrim('WHATSAPP_NUMBER') || '918655431567').replace(/\D/g, '');
   },
 };
 

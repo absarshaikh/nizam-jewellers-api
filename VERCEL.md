@@ -73,7 +73,7 @@ Or connect the Git repo in the Vercel dashboard → **Root directory**: `nizam-j
 | `ADMIN_PIN` | admin panel PIN |
 | `CORS_ORIGIN` | `https://your-site.vercel.app,https://your-admin.vercel.app` |
 | `PUBLIC_URL` | `https://your-api.vercel.app` |
-| `WHATSAPP_NUMBER` | `918097355605` |
+| `WHATSAPP_NUMBER` | `918655431567` |
 | `RESEND_API_KEY` | optional contact email |
 | `CONTACT_TO_EMAIL` | optional |
 

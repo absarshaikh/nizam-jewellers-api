@@ -44,9 +44,11 @@ function buildProductInquiryMessage(row) {
     row.category ? `Category: ${row.category}` : '',
     row.color ? `Color: ${row.color}` : '',
     row.purity ? `Purity: ${row.purity}` : '',
+    row.diamondType ? `Diamond: ${row.diamondType}` : '',
     row.ringSize ? `Ring size: ${row.ringSize}` : '',
     row.description ? `Details: ${row.description}` : '',
     row.imageUrl ? `Image: ${row.imageUrl}` : '',
+    row.productUrl ? `Product link: ${row.productUrl}` : '',
   ].filter(Boolean);
   return lines.join('\n').trim();
 }
@@ -92,7 +94,9 @@ function presentWhatsAppRequest(row) {
     category: row.category || '',
     color: row.color || '',
     purity: row.purity || '',
+    diamondType: row.diamondType || '',
     ringSize: row.ringSize || '',
+    productUrl: row.productUrl || '',
     description: row.description || '',
     imageUrl: row.imageUrl || '',
     imageFileName: row.imageFileName || '',

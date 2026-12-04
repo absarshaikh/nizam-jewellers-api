@@ -5,3 +5,5 @@ data/db.json.tmp
 uploads/*
 !uploads/.gitkeep
 *.log
+.vercel
+.env*

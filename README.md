@@ -125,7 +125,10 @@ Send `x-admin-pin` (or the bearer token).
 | --- | --- | --- |
 | GET | `/catalog` | Every uploaded product, including drafts |
 | POST | `/catalog` | Multipart product + `image` and `additionalImages` |
+| PUT | `/catalog/:id` | Update product (image optional; new `additionalImages` append) |
+| PATCH | `/catalog/:id` | `{ "published": boolean, "featured": boolean }` |
 | DELETE | `/catalog/:id` | Remove a product and its files |
+| POST | `/catalog/bulk` | Word `.docx` + `.zip` (SKU folders) or multipart `images` — bulk create/update |
 
 Panel fields: `name`, `sku`, `category`, `shortDescription`, `description`, `priceInr`, `weightGrams`, `metal`, `purity`, `published`, `featured`.
 

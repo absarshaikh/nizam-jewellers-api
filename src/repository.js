@@ -23,6 +23,13 @@ async function findProductById(id) {
   return products().findOne({ id });
 }
 
+async function findProductBySku(sku) {
+  await ensureDb();
+  const code = String(sku || '').trim();
+  if (!code) return null;
+  return products().findOne({ sku: { $regex: new RegExp(`^${escapeRegex(code)}$`, 'i') } });
+}
+
 async function productIdExists(id) {
   await ensureDb();
   return (await products().countDocuments({ id })) > 0;
@@ -89,6 +96,7 @@ module.exports = {
   listProducts,
   listPublishedProducts,
   findProductById,
+  findProductBySku,
   productIdExists,
   skuTaken,
   upsertProduct,

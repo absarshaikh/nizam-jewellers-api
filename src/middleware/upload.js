@@ -34,15 +34,34 @@ function fileFilter(_req, file, cb) {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: config.maxImageBytes, files: 8 },
+  limits: { fileSize: Math.max(config.maxImageBytes, 80 * 1024 * 1024), files: 420 },
 });
 
-const productImages = upload.fields([
+const PANEL_METALS = ['gold', 'wtgold', 'rsgold'];
+const PANEL_ANGLES = ['pres', 'side', 'top'];
+
+const productImageFields = [
   { name: 'image', maxCount: 1 },
+  { name: 'view_pres', maxCount: 1 },
+  { name: 'view_side', maxCount: 1 },
+  { name: 'view_top', maxCount: 1 },
   { name: 'gold', maxCount: 1 },
   { name: 'wtgold', maxCount: 1 },
   { name: 'rsgold', maxCount: 1 },
   { name: 'additionalImages', maxCount: 7 },
+];
+for (const metal of PANEL_METALS) {
+  for (const angle of PANEL_ANGLES) {
+    productImageFields.push({ name: `view_${metal}_${angle}`, maxCount: 1 });
+  }
+}
+
+const productImages = upload.fields(productImageFields);
+
+const bulkCatalogUpload = upload.fields([
+  { name: 'docx', maxCount: 1 },
+  { name: 'archive', maxCount: 1 },
+  { name: 'images', maxCount: 400 },
 ]);
 
 const whatsappImages = upload.fields([
@@ -61,6 +80,7 @@ const { discardTempFiles } = require('../cloudinary');
 module.exports = {
   uploadsDir,
   productImages,
+  bulkCatalogUpload,
   whatsappImages,
   removeUpload,
   discardUploaded: discardTempFiles,

@@ -20,9 +20,8 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.22.0",
-    "multer": "^2.5.0"
-  },
-  "devDependencies": {
+    "multer": "^2.5.0",
     "adm-zip": "^0.6.1"
-  }
+  },
+  "devDependencies": {}
 }
