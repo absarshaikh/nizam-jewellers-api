@@ -8,14 +8,6 @@ let handler;
 module.exports = async (req, res) => {
   try {
     if (!handler) {
-      if (!config.mongoUri) {
-        res.status(503).json({
-          ok: false,
-          error: 'MONGODB_URI is not set. Add it in Vercel → Project → Settings → Environment Variables.',
-        });
-        return;
-      }
-      await connectDb();
       const app = createApp();
       handler = serverless(app, {
         binary: [
@@ -27,6 +19,13 @@ module.exports = async (req, res) => {
           'application/octet-stream',
         ],
       });
+      if (config.mongoUri) {
+        try {
+          await connectDb();
+        } catch (error) {
+          console.error('MongoDB connect on cold start failed:', error.message);
+        }
+      }
     }
     return handler(req, res);
   } catch (error) {

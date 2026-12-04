@@ -24,6 +24,15 @@ function whatsappRequests() {
   return db.collection('whatsapp_requests');
 }
 
+function isDbConnected() {
+  return Boolean(db);
+}
+
+async function pingDb() {
+  if (!db) await connectDb();
+  await db.command({ ping: 1 });
+}
+
 async function connectDb() {
   if (db) return;
 
@@ -78,6 +87,8 @@ async function migrateFromJsonIfEmpty() {
 module.exports = {
   connectDb,
   closeDb,
+  isDbConnected,
+  pingDb,
   products,
   messages,
   whatsappImages,

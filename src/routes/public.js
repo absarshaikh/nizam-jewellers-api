@@ -4,16 +4,17 @@ const { insertMessage } = require('../repository');
 const { HttpError } = require('../httpError');
 const { asString, newId, nowIso } = require('../utils');
 const { publicCatalog } = require('../catalog');
+const { runHealthChecks } = require('../health');
 
 const router = express.Router();
 
-router.get('/health', (_req, res) => {
-  res.json({
-    ok: true,
-    service: 'nizam-jewellers-api',
-    database: 'mongodb',
-    images: require('../config').config.imageStorage,
-  });
+router.get('/health', async (_req, res, next) => {
+  try {
+    const report = await runHealthChecks();
+    res.status(report.ok ? 200 : 503).json(report);
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/catalog', async (req, res, next) => {

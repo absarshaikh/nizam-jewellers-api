@@ -69,6 +69,21 @@ After deploy, smoke test:
 GET https://YOUR-API.vercel.app/api/health
 ```
 
+Healthy response (`200`) looks like:
+
+```json
+{
+  "ok": true,
+  "checks": {
+    "mongodb": { "configured": true, "connected": true, "ok": true, "database": "nizam-jewellers" },
+    "cloudinary": { "mode": "cloudinary", "configured": true, "ok": true, "status": "ok" }
+  },
+  "env": { "publicUrl": true, "imageStorage": "cloudinary", "vercel": true }
+}
+```
+
+If `ok` is `false` (`503`), read `checks.mongodb.error` and `checks.cloudinary.error` — they tell you which env var or Atlas/Cloudinary setting is wrong. **No upload test file is sent**; Cloudinary is verified with their `ping` API (credentials only).
+
 ## 4. Website on Vercel (`nizam-jewellers`)
 
 Point the Angular app at the deployed API.

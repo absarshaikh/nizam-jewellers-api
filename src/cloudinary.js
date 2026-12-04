@@ -193,8 +193,60 @@ function discardTempFiles(files) {
   }
 }
 
+function cloudNameFromUrl() {
+  if (!config.cloudinaryUrl) return '';
+  const match = config.cloudinaryUrl.match(/@([^/?]+)/);
+  return match ? match[1] : '';
+}
+
+async function checkCloudinaryConnection() {
+  if (config.imageStorage === 'local') {
+    const onVercel = Boolean(process.env.VERCEL);
+    return {
+      mode: 'local',
+      configured: true,
+      ok: !onVercel,
+      error: onVercel
+        ? 'IMAGE_STORAGE=local does not work on Vercel. Set IMAGE_STORAGE=cloudinary and CLOUDINARY_URL.'
+        : undefined,
+    };
+  }
+
+  if (!isConfigured()) {
+    return {
+      mode: 'cloudinary',
+      configured: false,
+      ok: false,
+      error: 'CLOUDINARY_URL is not set.',
+    };
+  }
+
+  try {
+    const result = await cloudinary.api.ping();
+    return {
+      mode: 'cloudinary',
+      configured: true,
+      ok: result.status === 'ok',
+      status: result.status,
+      cloudName: cloudNameFromUrl() || undefined,
+    };
+  } catch (error) {
+    return {
+      mode: 'cloudinary',
+      configured: true,
+      ok: false,
+      cloudName: cloudNameFromUrl() || undefined,
+      error:
+        error.http_code === 401
+          ? 'Cloudinary rejected credentials (check API key and secret in CLOUDINARY_URL).'
+          : error.message || 'Cloudinary ping failed',
+    };
+  }
+}
+
 module.exports = {
   isConfigured,
+  checkCloudinaryConnection,
   ensurePublicImageUrl,
   uploadWhatsAppImage,
   uploadFilePath,
