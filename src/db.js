@@ -63,19 +63,23 @@ async function openConnection() {
 }
 
 async function ensureIndexes() {
-  await Promise.all([
-    products().createIndex({ id: 1 }, { unique: true }),
-    products().createIndex(
-      { sku: 1 },
-      { unique: true, collation: { locale: 'en', strength: 2 } }
-    ),
-    messages().createIndex({ createdAt: -1 }),
-    whatsappImages().createIndex({ id: 1 }, { unique: true }),
-    whatsappImages().createIndex({ createdAt: -1 }),
-    whatsappRequests().createIndex({ id: 1 }, { unique: true }),
-    whatsappRequests().createIndex({ createdAt: -1 }),
-    whatsappRequests().createIndex({ status: 1 }),
-  ]);
+  try {
+    await Promise.all([
+      products().createIndex({ id: 1 }, { unique: true }),
+      products().createIndex(
+        { sku: 1 },
+        { unique: true, collation: { locale: 'en', strength: 2 } }
+      ),
+      messages().createIndex({ createdAt: -1 }),
+      whatsappImages().createIndex({ id: 1 }, { unique: true }),
+      whatsappImages().createIndex({ createdAt: -1 }),
+      whatsappRequests().createIndex({ id: 1 }, { unique: true }),
+      whatsappRequests().createIndex({ createdAt: -1 }),
+      whatsappRequests().createIndex({ status: 1 }),
+    ]);
+  } catch (error) {
+    console.error('MongoDB index setup warning:', error.message);
+  }
 }
 
 async function closeDb() {

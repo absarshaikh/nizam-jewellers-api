@@ -76,6 +76,7 @@ function createApp() {
       await connectDb();
       next();
     } catch (error) {
+      if (!error.status) error.status = 503;
       next(error);
     }
   });
@@ -114,9 +115,14 @@ function createApp() {
     }
     const status = err.status || 500;
     if (status >= 500) console.error(err);
-    res.status(status).json({
-      error: status >= 500 ? 'Something went wrong' : err.message,
-    });
+    const body = {
+      error: status >= 500 && status !== 503 ? 'Something went wrong' : err.message || 'Request failed',
+    };
+    if (status === 503 && err.message) {
+      body.hint =
+        'Check Vercel env MONGODB_URI, Atlas Network Access (0.0.0.0/0), and URL-encode special characters in the password.';
+    }
+    res.status(status).json(body);
   });
 
   return app;
