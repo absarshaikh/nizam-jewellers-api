@@ -36,6 +36,16 @@ flowchart LR
 
 4. On Vercel set **`IMAGE_STORAGE=cloudinary`** (local disk does not persist on serverless).
 
+## Project layout (Vercel vs local)
+
+| File | Purpose |
+| --- | --- |
+| `api/index.js` | **Production** — exports the Express app (no `listen`) |
+| `scripts/dev-server.js` | **Local only** — `npm run dev` / `npm start` |
+| `src/expressApp.js` | Express routes and middleware |
+
+Do **not** add `src/server.js` or `src/app.js` — Vercel auto-detects those names and breaks the deploy.
+
 ## 3. Deploy the API to Vercel
 
 ```bash

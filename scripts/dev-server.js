@@ -1,6 +1,10 @@
-const { config } = require('./config');
-const { connectDb } = require('./db');
-const { createApp } = require('./expressApp');
+/**
+ * Local development only (npm run dev / npm start).
+ * Not used on Vercel — production entry is api/index.js.
+ */
+const { config } = require('../src/config');
+const { connectDb } = require('../src/db');
+const { createApp } = require('../src/expressApp');
 
 async function start() {
   await connectDb();
@@ -12,7 +16,7 @@ async function start() {
 
   server.on('error', (error) => {
     if (error.code === 'EADDRINUSE') {
-      console.error(`Port ${config.port} is already in use. Set PORT in .env to a free port.`);
+      console.error(`Port ${config.port} is in use. Set PORT in .env to a free port.`);
     } else {
       console.error(error);
     }

@@ -8,6 +8,11 @@ const panelRoutes = require('./routes/panel');
 const whatsappRoutes = require('./routes/whatsapp');
 const whatsappRequestRoutes = require('./routes/whatsapp-request');
 const { runHealthChecks } = require('./health');
+const { connectDb } = require('./db');
+
+function isDbOptionalProbe(path) {
+  return path === '/health/live' || path === '/api/health/live';
+}
 
 function createApp() {
   const app = express();
@@ -49,6 +54,19 @@ function createApp() {
         list: 'GET /api/whatsapp/images',
       },
     });
+  });
+
+  app.use(async (req, res, next) => {
+    if (isDbOptionalProbe(req.path)) {
+      next();
+      return;
+    }
+    try {
+      await connectDb();
+      next();
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.get('/health/live', (_req, res) => {

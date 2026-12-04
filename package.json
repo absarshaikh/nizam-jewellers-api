@@ -2,10 +2,10 @@
   "name": "nizam-jewellers-api",
   "version": "1.0.0",
   "description": "API for the Nizam Jewellers admin panel and website",
-  "main": "api/index.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "start": "node scripts/dev-server.js",
+    "dev": "node --watch scripts/dev-server.js",
+    "sanity": "node scripts/sanity.js",
     "vercel-build": "echo API ready",
     "import:bangles-bracelets": "node scripts/import-bangles-bracelets.js"
   },
@@ -20,8 +20,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.22.0",
-    "multer": "^2.5.0",
-    "serverless-http": "^4.0.0"
+    "multer": "^2.5.0"
   },
   "devDependencies": {
     "adm-zip": "^0.6.1"

@@ -79,7 +79,11 @@ async function ensureIndexes() {
 }
 
 async function closeDb() {
-  if (client) await client.close();
+  if (client) {
+    await client.close();
+    client = undefined;
+    db = undefined;
+  }
 }
 
 async function migrateFromJsonIfEmpty() {
