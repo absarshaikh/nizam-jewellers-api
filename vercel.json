@@ -1,5 +1,4 @@
 {
   "version": 2,
-  "installCommand": "npm install",
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "installCommand": "npm install"
 }

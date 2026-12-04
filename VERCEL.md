@@ -46,6 +46,8 @@ flowchart LR
 
 Do **not** add `src/server.js` or `src/app.js` — Vercel auto-detects those names and breaks the deploy.
 
+**Do not** add a catch-all `"rewrites": [{ "source": "/(.*)", "destination": "/api" }]` in `vercel.json`. With the Express backend preset, that rewrite makes every request look like path `/api`, which breaks routes and causes **504 / FUNCTION_INVOCATION_TIMEOUT**. Routing is automatic — keep `vercel.json` minimal (install command only).
+
 ## 3. Deploy the API to Vercel
 
 ```bash

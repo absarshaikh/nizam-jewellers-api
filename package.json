@@ -10,7 +10,7 @@
     "import:bangles-bracelets": "node scripts/import-bangles-bracelets.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": "20.x"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
