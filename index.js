@@ -1,3 +1,7 @@
+const express = require('express');
 const { createApp } = require('./src/expressApp');
 
-module.exports = createApp();
+const app = express();
+app.use(createApp());
+
+module.exports = app;
