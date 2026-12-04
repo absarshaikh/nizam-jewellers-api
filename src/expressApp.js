@@ -7,6 +7,7 @@ const adminRoutes = require('./routes/admin');
 const panelRoutes = require('./routes/panel');
 const whatsappRoutes = require('./routes/whatsapp');
 const whatsappRequestRoutes = require('./routes/whatsapp-request');
+const { runHealthChecks } = require('./health');
 
 function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ function createApp() {
   app.get('/', (_req, res) => {
     res.json({
       name: 'Nizam Jewellers API',
+      health: 'GET /api/health',
       website: {
         catalog: 'GET /api/catalog',
         contact: 'POST /api/contact',
@@ -47,6 +49,18 @@ function createApp() {
         list: 'GET /api/whatsapp/images',
       },
     });
+  });
+
+  app.get('/health/live', (_req, res) => {
+    res.json({ ok: true, alive: true, service: 'nizam-jewellers-api' });
+  });
+  app.get('/health', async (_req, res, next) => {
+    try {
+      const report = await runHealthChecks();
+      res.status(report.ok ? 200 : 503).json(report);
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use('/api/admin', adminRoutes);

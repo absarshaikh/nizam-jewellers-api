@@ -1,6 +1,6 @@
 const { config } = require('./config');
 const { connectDb } = require('./db');
-const { createApp } = require('./app');
+const { createApp } = require('./expressApp');
 
 async function start() {
   await connectDb();
