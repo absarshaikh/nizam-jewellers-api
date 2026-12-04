@@ -10,8 +10,16 @@ const whatsappRequestRoutes = require('./routes/whatsapp-request');
 const { runHealthChecks } = require('./health');
 const { connectDb } = require('./db');
 
-function isDbOptionalProbe(path) {
-  return path === '/health/live' || path === '/api/health/live';
+function skipsDatabase(req) {
+  const path = req.path || '';
+  const url = req.originalUrl || '';
+  if (path === '/' || path === '/favicon.ico') return true;
+  if (path.includes('health/live') || url.includes('health/live')) return true;
+  return false;
+}
+
+function liveProbe(_req, res) {
+  res.json({ ok: true, alive: true, service: 'nizam-jewellers-api' });
 }
 
 function createApp() {
@@ -32,6 +40,9 @@ function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
+
+  app.get('/health/live', liveProbe);
+  app.get('/api/health/live', liveProbe);
 
   app.get('/', (_req, res) => {
     res.json({
@@ -57,7 +68,7 @@ function createApp() {
   });
 
   app.use(async (req, res, next) => {
-    if (isDbOptionalProbe(req.path)) {
+    if (skipsDatabase(req)) {
       next();
       return;
     }
@@ -69,9 +80,6 @@ function createApp() {
     }
   });
 
-  app.get('/health/live', (_req, res) => {
-    res.json({ ok: true, alive: true, service: 'nizam-jewellers-api' });
-  });
   app.get('/health', async (_req, res, next) => {
     try {
       const report = await runHealthChecks();
