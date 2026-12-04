@@ -1,6 +1,6 @@
 /**
  * Local development only (npm run dev / npm start).
- * Not used on Vercel — production entry is api/index.js.
+ * Not used on Vercel — production entry is index.js.
  */
 const { config } = require('../src/config');
 const { connectDb } = require('../src/db');

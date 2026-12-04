@@ -26,11 +26,11 @@ async function main() {
   } else pass('IMAGE_STORAGE=cloudinary');
 
   try {
-    const appExport = require('../api/index');
-    if (typeof appExport !== 'function') fail('api/index.js must export Express app (function)');
-    else pass('api/index.js export');
+    const appExport = require('../index');
+    if (typeof appExport !== 'function') fail('index.js must export Express app (function)');
+    else pass('index.js export');
   } catch (error) {
-    fail(`api/index.js load: ${error.message}`);
+    fail(`index.js load: ${error.message}`);
   }
 
   let report;

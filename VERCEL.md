@@ -40,7 +40,7 @@ flowchart LR
 
 | File | Purpose |
 | --- | --- |
-| `api/index.js` | **Production** — exports the Express app (no `listen`) |
+| `index.js` | **Production** — exports the Express app (no `listen`); Vercel's Express preset looks for this file |
 | `scripts/dev-server.js` | **Local only** — `npm run dev` / `npm start` |
 | `src/expressApp.js` | Express routes and middleware |
 
