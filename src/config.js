@@ -1,31 +1,76 @@
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
+require('dotenv').config({
+  path: path.join(__dirname, '..', '.env'),
+  override: false,
+});
+
+function envTrim(...keys) {
+  for (const key of keys) {
+    const value = process.env[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return String(value).trim();
+    }
+  }
+  return '';
+}
 
 const config = {
   port: Number(process.env.PORT) || 4001,
-  jwtSecret: process.env.JWT_SECRET || 'dev-only-change-me',
-  adminEmail: (process.env.ADMIN_EMAIL || 'admin@nizamjewellers.com').trim().toLowerCase(),
-  adminPassword: process.env.ADMIN_PASSWORD || 'admin123',
-  adminPin: process.env.ADMIN_PIN || 'nizam2024',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
-  publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
   tokenHours: 12,
   maxImageBytes: 5 * 1024 * 1024,
-  contactTo: process.env.CONTACT_TO_EMAIL || '',
-  contactFrom: process.env.CONTACT_FROM_EMAIL || 'Nizam Jewellers <onboarding@resend.dev>',
-  resendKey: process.env.RESEND_API_KEY || '',
-  mongoUri: (
-    process.env.MONGODB_URI ||
-    process.env.MONGODB_URL ||
-    process.env.MONGO_URI ||
-    ''
-  ).trim(),
-  mongoDb: (process.env.MONGODB_DB || 'nizam-jewellers').trim(),
-  cloudinaryUrl: (process.env.CLOUDINARY_URL || '').trim(),
-  /** `cloudinary` (default) or `local` (saves under /uploads while testing). */
-  imageStorage: (process.env.IMAGE_STORAGE || 'cloudinary').trim().toLowerCase(),
-  /** E.164 digits only (no +), used in wa.me share links */
-  whatsappNumber: (process.env.WHATSAPP_NUMBER || '918097355605').replace(/\D/g, ''),
+
+  get jwtSecret() {
+    return envTrim('JWT_SECRET') || 'dev-only-change-me';
+  },
+  get adminEmail() {
+    return (envTrim('ADMIN_EMAIL') || 'admin@nizamjewellers.com').toLowerCase();
+  },
+  get adminPassword() {
+    return envTrim('ADMIN_PASSWORD') || 'admin123';
+  },
+  get adminPin() {
+    return envTrim('ADMIN_PIN') || 'nizam2024';
+  },
+  get corsOrigin() {
+    return envTrim('CORS_ORIGIN') || '*';
+  },
+  get publicUrl() {
+    return envTrim('PUBLIC_URL').replace(/\/$/, '');
+  },
+  get contactTo() {
+    return envTrim('CONTACT_TO_EMAIL');
+  },
+  get contactFrom() {
+    return envTrim('CONTACT_FROM_EMAIL') || 'Nizam Jewellers <onboarding@resend.dev>';
+  },
+  get resendKey() {
+    return envTrim('RESEND_API_KEY');
+  },
+  /** Read at runtime so Vercel injects secrets after build (not baked in as empty). */
+  get mongoUri() {
+    return envTrim('MONGODB_URI', 'MONGODB_URL', 'MONGO_URI');
+  },
+  get mongoDb() {
+    return envTrim('MONGODB_DB') || 'nizam-jewellers';
+  },
+  get cloudinaryUrl() {
+    return envTrim('CLOUDINARY_URL');
+  },
+  get imageStorage() {
+    return (envTrim('IMAGE_STORAGE') || 'cloudinary').toLowerCase();
+  },
+  get whatsappNumber() {
+    return (envTrim('WHATSAPP_NUMBER') || '918097355605').replace(/\D/g, '');
+  },
 };
 
-module.exports = { config };
+function mongoEnvDiagnostics() {
+  const keys = ['MONGODB_URI', 'MONGODB_URL', 'MONGO_URI', 'MONGODB_DB'];
+  return keys.reduce((acc, key) => {
+    acc[key] = Boolean(process.env[key] && String(process.env[key]).trim());
+    return acc;
+  }, {});
+}
+
+module.exports = { config, mongoEnvDiagnostics };

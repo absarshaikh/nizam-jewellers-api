@@ -19,7 +19,7 @@ function skipsDatabase(req) {
 }
 
 function liveProbe(_req, res) {
-  const { config } = require('./config');
+  const { config, mongoEnvDiagnostics } = require('./config');
   res.json({
     ok: true,
     alive: true,
@@ -29,6 +29,7 @@ function liveProbe(_req, res) {
       mongodbUriSet: Boolean(config.mongoUri),
       cloudinarySet: Boolean(config.cloudinaryUrl),
       publicUrlSet: Boolean(config.publicUrl),
+      mongoKeysPresent: mongoEnvDiagnostics(),
     },
   });
 }
