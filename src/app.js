@@ -1,0 +1,85 @@
+const express = require('express');
+const cors = require('cors');
+const { config } = require('./config');
+const { uploadsDir } = require('./middleware/upload');
+const publicRoutes = require('./routes/public');
+const adminRoutes = require('./routes/admin');
+const panelRoutes = require('./routes/panel');
+const whatsappRoutes = require('./routes/whatsapp');
+const whatsappRequestRoutes = require('./routes/whatsapp-request');
+
+function createApp() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  const origin =
+    config.corsOrigin === '*'
+      ? true
+      : config.corsOrigin.split(',').map((item) => item.trim()).filter(Boolean);
+
+  app.use(
+    cors({
+      origin,
+      allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-pin'],
+    })
+  );
+  app.use(express.json({ limit: '1mb' }));
+  app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
+
+  app.get('/', (_req, res) => {
+    res.json({
+      name: 'Nizam Jewellers API',
+      website: {
+        catalog: 'GET /api/catalog',
+        contact: 'POST /api/contact',
+      },
+      websiteAdmin: {
+        login: 'POST /api/admin/login',
+        products: '/api/admin/products',
+      },
+      adminPanel: {
+        catalog: '/catalog',
+      },
+      whatsapp: {
+        request: 'POST /api/whatsapp/request',
+        upload: 'POST /api/whatsapp/images',
+        list: 'GET /api/whatsapp/images',
+      },
+    });
+  });
+
+  app.use('/api/admin', adminRoutes);
+  app.use('/api/whatsapp', whatsappRequestRoutes);
+  app.use('/api/whatsapp', whatsappRoutes);
+  app.use('/api', publicRoutes);
+  app.use('/catalog', panelRoutes);
+
+  app.use((req, res) => {
+    res.status(404).json({ error: `No route for ${req.method} ${req.path}` });
+  });
+
+  app.use((err, _req, res, _next) => {
+    if (err.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Request body is not valid JSON' });
+      return;
+    }
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(400).json({ error: 'Each image must be 5 MB or smaller' });
+      return;
+    }
+    if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      res.status(400).json({ error: 'Too many images in one upload' });
+      return;
+    }
+    const status = err.status || 500;
+    if (status >= 500) console.error(err);
+    res.status(status).json({
+      error: status >= 500 ? 'Something went wrong' : err.message,
+    });
+  });
+
+  return app;
+}
+
+module.exports = { createApp };

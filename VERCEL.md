@@ -1,0 +1,111 @@
+# Deploy on Vercel (API + MongoDB + Cloudinary)
+
+Deploy **`nizam-jewellers-api`** as its own Vercel project. The **website** and **admin panel** are separate Vercel (or static) projects that call this API URL.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  WEB["Website Vercel"]
+  ADM["Admin Vercel"]
+  API["API Vercel<br/>nizam-jewellers-api"]
+  MDB[("MongoDB Atlas")]
+  CDN["Cloudinary"]
+
+  WEB --> API
+  ADM --> API
+  API --> MDB
+  API --> CDN
+```
+
+## 1. MongoDB Atlas
+
+1. Cluster: `nizamjewellers.ed3gi2v.mongodb.net` (or your cluster).
+2. **Network Access** → allow **`0.0.0.0/0`** (or Vercel’s IP ranges if you restrict).
+3. Database user with read/write on database **`nizam-jewellers`**.
+4. Connection string:
+   `mongodb+srv://USER:PASSWORD@nizamjewellers.ed3gi2v.mongodb.net/?retryWrites=true&w=majority`
+
+## 2. Cloudinary
+
+1. Cloud name: **`anzz6obb`**.
+2. Copy **API Key** + **API Secret** (they are different values).
+3. Environment variable:
+
+   `CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@anzz6obb`
+
+4. On Vercel set **`IMAGE_STORAGE=cloudinary`** (local disk does not persist on serverless).
+
+## 3. Deploy the API to Vercel
+
+```bash
+cd nizam-jewellers-api
+npx vercel
+```
+
+Or connect the Git repo in the Vercel dashboard → **Root directory**: `nizam-jewellers-api` (if monorepo).
+
+### Vercel environment variables (Production)
+
+| Variable | Example / notes |
+| --- | --- |
+| `MONGODB_URI` | Atlas connection string |
+| `MONGODB_DB` | `nizam-jewellers` |
+| `CLOUDINARY_URL` | `cloudinary://key:secret@anzz6obb` |
+| `IMAGE_STORAGE` | `cloudinary` |
+| `JWT_SECRET` | long random string |
+| `ADMIN_EMAIL` | website `/admin` login |
+| `ADMIN_PASSWORD` | change from default |
+| `ADMIN_PIN` | admin panel PIN |
+| `CORS_ORIGIN` | `https://your-site.vercel.app,https://your-admin.vercel.app` |
+| `PUBLIC_URL` | `https://your-api.vercel.app` |
+| `WHATSAPP_NUMBER` | `918097355605` |
+| `RESEND_API_KEY` | optional contact email |
+| `CONTACT_TO_EMAIL` | optional |
+
+After deploy, smoke test:
+
+```text
+GET https://YOUR-API.vercel.app/api/health
+```
+
+## 4. Website on Vercel (`nizam-jewellers`)
+
+Point the Angular app at the deployed API.
+
+**Option A — `vercel.json` rewrite** (same domain, `/api` → API project):
+
+```json
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/nizam-jewellers/browser",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://YOUR-API.vercel.app/api/:path*" },
+    { "source": "/catalog/:path*", "destination": "https://YOUR-API.vercel.app/catalog/:path*" },
+    { "source": "/((?!api/|catalog/).*)", "destination": "/index.html" }
+  ]
+}
+```
+
+**Option B — build-time API URL** in `catalog-api.config.ts` (use full API base URL).
+
+Set **`PUBLIC_URL`** on the API to the API’s Vercel URL so image URLs in JSON are absolute.
+
+## 5. Admin panel on Vercel
+
+In `environment.ts` / production environment:
+
+```ts
+apiBaseUrl: 'https://YOUR-API.vercel.app',
+```
+
+CORS must include the admin site origin in `CORS_ORIGIN`.
+
+## Checklist
+
+- [ ] Atlas allows Vercel IPs (or `0.0.0.0/0`)
+- [ ] `CLOUDINARY_URL` valid on Vercel
+- [ ] `IMAGE_STORAGE=cloudinary`
+- [ ] `PUBLIC_URL` = API hostname
+- [ ] `CORS_ORIGIN` = website + admin URLs
+- [ ] Secrets not committed — only Vercel env UI
